@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Food Vendor App</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a202c; /* Dark slate background */
+            color: #e2e8f0; /* Light gray text */
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 1.5rem;
+        }
+        .menu-item-card {
+            background-color: #2d3748; /* Darker gray for cards */
+            border-radius: 0.75rem;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s ease-in-out;
+        }
+        .menu-item-card:hover {
+            transform: translateY(-5px);
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 100;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0, 0, 0, 0.7);
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-content {
+            background-color: #2d3748;
+            margin: auto;
+            padding: 2.5rem;
+            border-radius: 1rem;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+            position: relative;
+        }
+        .close-button {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #cbd5e0;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        .close-button:hover {
+            color: #e2e8f0;
+        }
+        .copy-button {
+            background-color: #48bb78;
+            color: #1a202c;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: bold;
+            transition: background-color 0.2s ease-in-out;
+        }
+        .copy-button:hover {
+            background-color: #38a169;
+        }
+        .cashapp-link {
+            background-color: #00d68f;
+            color: #1a202c;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: bold;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.2s ease-in-out;
+        }
+        .cashapp-link:hover {
+            background-color: #00b377;
+        }
+        .back-to-start-btn {
+            position: absolute;
+            top: 1rem;
+            left: 1rem;
+            padding: 0.5rem 1rem;
+            font-size: 0.875rem;
+            background-color: #4a5568;
+            color: white;
+            border-radius: 0.5rem;
+            font-weight: bold;
+            transition: background-color 0.2s ease-in-out;
+            z-index: 10;
+        }
+        .back-to-start-btn:hover {
+            background-color: #2d3748;
+        }
+        .admin-column {
+            background-color: #2d3748;
+            padding: 1.5rem;
+            border-radius: 0.75rem;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        .admin-column h3 {
+            text-align: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #cbd5e0;
+            border-bottom: 1px solid #4a5568;
+            padding-bottom: 0.75rem;
+            margin-bottom: 1rem;
+        }
+        .admin-order-card {
+            background-color: #4a5568;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .admin-order-card .order-items-list {
+            list-style: none;
+            padding-left: 0;
+            margin-top: 0.5rem;
+            font-size: 0.875rem;
+            color: #a0aec0;
+        }
+        .admin-order-card .order-items-list li {
+            margin-bottom: 0.25rem;
+        }
+        .admin-order-card .status-buttons button {
+            padding: 0.4rem 0.8rem;
+            font-size: 0.75rem;
+            border-radius: 0.375rem;
+            font-weight: bold;
+            transition: background-color 0.2s;
+        }
+        .admin-order-card .status-buttons .btn-in-progress {
+            background-color: #f6ad55;
+            color: #2d3748;
+        }
+        .admin-order-card .status-buttons .btn-in-progress:hover {
+            background-color: #ed8936;
+        }
+        .admin-order-card .status-buttons .btn-completed {
+            background-color: #48bb78;
+            color: #2d3748;
+        }
+        .admin-order-card .status-buttons .btn-completed:hover {
+            background-color: #38a169;
+        }
+        .admin-order-card .status-buttons .btn-revert {
+            background-color: #a0aec0;
+            color: #2d3748;
+        }
+        .admin-order-card .status-buttons .btn-revert:hover {
+            background-color: #718096;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 min-h-screen flex items-center justify-center">
+
+    <!-- Main Application Container -->
+    <div id="app-container" class="min-h-screen flex flex-col w-full">
+
+        <!-- Start Page -->
+        <div id="start-page" class="flex-1 flex flex-col items-center justify-center text-center p-4">
+            <div class="container text-center p-8 bg-gray-800 rounded-2xl shadow-2xl max-w-lg mx-auto">
+                <h1 id="start-page-title" class="text-5xl font-extrabold text-yellow-400 mb-8"></h1>
+                <p class="text-gray-300 text-xl mb-10">Please choose your role to continue:</p>
+                <div class="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-6 justify-center">
+                    <button id="customer-kiosk-link" class="px-8 py-4 bg-indigo-600 text-white font-bold rounded-xl shadow-lg hover:bg-indigo-700 transition-transform duration-300 transform hover:scale-105 text-lg">
+                        <i class="fas fa-utensils mr-2"></i> Customer Kiosk
+                    </button>
+                    <button id="admin-panel-link" class="px-8 py-4 bg-purple-600 text-white font-bold rounded-xl shadow-lg hover:bg-purple-700 transition-transform duration-300 transform hover:scale-105 text-lg">
+                        <i class="fas fa-user-shield mr-2"></i> Admin Dashboard
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Admin Dashboard -->
+        <div id="admin-panel-page" class="flex-1 flex-col p-4 min-h-screen hidden">
+            <div class="container bg-gray-800 p-8 rounded-2xl shadow-2xl w-full max-w-4xl mx-auto relative">
+                <button id="admin-back-to-start-btn" class="back-to-start-btn">
+                    <i class="fas fa-arrow-left mr-2"></i> Back to Start
+                </button>
+                <h1 class="text-4xl font-extrabold text-purple-400 mb-6 text-center">Admin Dashboard</h1>
+
+                <!-- Admin Profile Creation -->
+                <div id="admin-profile-creation" class="text-center">
+                    <h2 class="text-2xl font-bold text-yellow-400 mb-4">Create Your Admin Profile</h2>
+                    <p class="text-gray-300 text-lg mb-4">Enter your business name and a 15-digit password.</p>
+                    <input type="text" id="business-name-input" class="w-full max-w-xs p-3 rounded-lg bg-gray-700 border border-gray-600 text-white text-center focus:outline-none focus:ring-2 focus:ring-yellow-500 mb-4" placeholder="Business Title">
+                    <input type="password" id="create-pin-input" class="w-full max-w-xs p-3 rounded-lg bg-gray-700 border border-gray-600 text-white text-center focus:outline-none focus:ring-2 focus:ring-yellow-500 mb-4" placeholder="15-digit Password">
+                    <button id="create-profile-btn" class="px-6 py-3 bg-green-600 text-white font-bold rounded-lg hover:bg-green-700 transition-colors">
+                        Create Profile
+                    </button>
+                    <p id="creation-error-message" class="text-red-400 mt-4 hidden">Please enter a business title and a 15-digit password.</p>
+                </div>
+
+                <!-- Admin Login -->
+                <div id="admin-login-section" class="text-center hidden">
+                    <p class="text-gray-300 text-lg mb-4">Enter PIN to access the Admin Dashboard:</p>
+                    <input type="password" id="admin-pin-input" class="w-full max-w-xs p-3 rounded-lg bg-gray-700 border border-gray-600 text-white text-center focus:outline-none focus:ring-2 focus:ring-purple-500 mb-4" placeholder="15-digit PIN">
+                    <button id="admin-login-submit-btn" class="px-6 py-3 bg-purple-600 text-white font-bold rounded-lg hover:bg-purple-700 transition-colors">
+                        Login
+                    </button>
+                    <p id="admin-login-message" class="text-red-400 mt-4 hidden">Incorrect PIN. Please try again.</p>
+                </div>
+
+                <!-- Admin Dashboard Content (Hidden until logged in) -->
+                <div id="admin-dashboard-content" class="hidden">
+                    <h2 class="text-3xl font-bold text-green-400 mb-4">Order Status Overview</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <!-- Pending Payments -->
+                        <div class="admin-column">
+                            <h3> Pending Payments </h3>
+                            <div id="new-orders-list-admin" class="space-y-4 max-h-96 overflow-y-auto pr-2">
+                                <p class="text-gray-500 text-center text-sm" id="no-new-orders">No new orders.</p>
+                            </div>
+                        </div>
+                        <!-- Orders In Progress -->
+                        <div class="admin-column">
+                            <h3>Orders In Progress</h3>
+                            <div id="in-progress-orders-list-admin" class="space-y-4 max-h-96 overflow-y-auto pr-2">
+                                <p class="text-gray-500 text-center text-sm" id="no-in-progress-orders">No orders in progress.</p>
+                            </div>
+                        </div>
+                        <!-- Completed/Delivered Orders -->
+                        <div class="admin-column">
+                            <h3>Completed/Delivered Orders</h3>
+                            <div id="completed-orders-list-admin" class="space-y-4 max-h-96 overflow-y-auto pr-2">
+                                <p class="text-gray-500 text-center text-sm" id="no-completed-orders">No completed orders.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex flex-col sm:flex-row justify-between gap-4 mt-6">
+                        <button id="clear-orders-btn" class="w-full sm:w-1/2 py-3 bg-red-600 text-white font-bold rounded-lg shadow-md hover:bg-red-700 transition-colors">
+                            <i class="fas fa-trash-alt mr-2"></i> Clear All Orders
+                        </button>
+                        <button id="save-completed-orders-btn" class="w-full sm:w-1/2 py-3 bg-blue-400 text-white font-bold rounded-lg shadow-md hover:bg-blue-500 transition-colors">
+                            <i class="fas fa-save mr-2"></i> Save Completed Orders To Clipboard
+                        </button>
+                    </div>
+                    <div class="flex flex-col sm:flex-row justify-between gap-4 mt-6">
+                        <button id="edit-shop-btn" class="w-full sm:w-1/2 py-3 bg-yellow-600 text-white font-bold rounded-lg shadow-md hover:bg-yellow-700 transition-colors">
+                            <i class="fas fa-edit mr-2"></i> Edit Shop
+                        </button>
+                        <button id="edit-start-page-btn" class="w-full sm:w-1/2 py-3 bg-pink-600 text-white font-bold rounded-lg shadow-md hover:bg-pink-700 transition-colors">
+                            <i class="fas fa-edit mr-2"></i> Edit Start-page
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Food Kiosk Page (Initially Hidden) -->
+        <div id="food-kiosk-page" class="flex-1 hidden relative p-4">
+            <button id="kiosk-back-to-start-btn" class="back-to-start-btn">
+                <i class="fas fa-arrow-left mr-2"></i> Back to Start
+            </button>
+            <div class="container bg-gray-800 p-8 rounded-2xl shadow-2xl">
+                <header class="py-4 text-center">
+                    <h1 id="kiosk-title" class="text-4xl font-extrabold text-yellow-400"></h1>
+                    <p class="text-gray-400 mt-2">Browse our menu and place your order.</p>
+                </header>
+                
+                <!-- Menu Section -->
+                <main class="mt-8">
+                    <div id="menu-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- Menu items will be dynamically generated here -->
+                    </div>
+                </main>
+
+                <!-- Order Cart Section -->
+                <aside class="mt-12 bg-gray-900 p-6 rounded-xl shadow-inner">
+                    <h2 class="text-3xl font-bold text-indigo-400 mb-4 flex items-center">
+                        <i class="fas fa-shopping-cart mr-2"></i> Your Order
+                    </h2>
+                    <ul id="cart-list" class="space-y-4">
+                        <li id="empty-cart-message" class="text-gray-500 text-center italic">Your cart is empty.</li>
+                    </ul>
+                    <div class="mt-6 pt-4 border-t border-gray-700 flex justify-between items-center">
+                        <span class="text-xl font-bold text-gray-300">Total:</span>
+                        <span id="cart-total" class="text-2xl font-extrabold text-green-400">$0.00</span>
+                    </div>
+                    <div class="mt-6 flex flex-col sm:flex-row gap-4">
+                        <button id="checkout-btn" class="flex-1 py-3 bg-green-600 text-white font-bold rounded-lg shadow-md hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                            Checkout
+                        </button>
+                        <button id="clear-cart-btn" class="flex-1 py-3 bg-red-600 text-white font-bold rounded-lg shadow-md hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                            Clear Cart
+                        </button>
+                    </div>
+                </aside>
+            </div>
+        </div>
+
+        <!-- Edit Shop Page (Initially Hidden) -->
+        <div id="edit-shop-page" class="flex-1 flex-col p-4 min-h-screen hidden">
+            <div class="container bg-gray-800 p-8 rounded-2xl shadow-2xl w-full max-w-4xl mx-auto relative">
+                <button id="edit-shop-back-btn" class="back-to-start-btn">
+                    <i class="fas fa-arrow-left mr-2"></i> Back to Admin
+                </button>
+                <h1 class="text-4xl font-extrabold text-yellow-400 mb-6 text-center">Edit Shop</h1>
+                <div id="edit-shop-forms" class="space-y-6">
+                    <!-- Forms for editing products will be dynamically generated here -->
+                </div>
+                <div class="mt-8 flex justify-center">
+                    <button id="save-shop-changes-btn" class="px-6 py-3 bg-green-600 text-white font-bold rounded-lg shadow-md hover:bg-green-700 transition-colors">
+                        Save All Changes
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Edit Start Page (Initially Hidden) -->
+        <div id="edit-start-page" class="flex-1 flex-col p-4 min-h-screen hidden">
+            <div class="container bg-gray-800 p-8 rounded-2xl shadow-2xl w-full max-w-lg mx-auto relative">
+                <button id="edit-start-page-back-btn" class="back-to-start-btn">
+                    <i class="fas fa-arrow-left mr-2"></i> Back to Admin
+                </button>
+                <h1 class="text-4xl font-extrabold text-pink-400 mb-6 text-center">Edit Start Page</h1>
+                <div class="space-y-4">
+                    <label for="edit-business-title" class="block text-gray-300 text-lg">Business Title</label>
+                    <input type="text" id="edit-business-title" class="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 text-white text-center focus:outline-none focus:ring-2 focus:ring-pink-500" placeholder="Enter new business title">
+                </div>
+                <div class="mt-8 flex justify-center">
+                    <button id="save-start-page-changes-btn" class="px-6 py-3 bg-green-600 text-white font-bold rounded-lg shadow-md hover:bg-green-700 transition-colors">
+                        Save Changes
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Custom Confirmation Modal (for admin clear orders) -->
+    <div id="confirmation-modal" class="modal">
+        <div class="modal-content">
+            <h3 class="text-2xl font-bold text-red-400 mb-4 text-center">Confirm Action</h3>
+            <p id="confirmation-message" class="text-gray-300 text-lg mb-6 text-center">Are you sure you want to clear all orders? This action cannot be undone.</p>
+            <div class="flex justify-center space-x-4">
+                <button id="confirm-yes-btn" class="px-6 py-3 bg-red-600 text-white font-bold rounded-lg hover:bg-red-700 transition-colors">Yes, Clear All</button>
+                <button id="confirm-no-btn" class="px-6 py-3 bg-gray-600 text-white font-bold rounded-lg hover:bg-gray-700 transition-colors">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Order Placed Modal (for customer) -->
+    <div id="order-placed-modal" class="modal">
+        <div class="modal-content text-center">
+            <span id="order-placed-close" class="close-button">&times;</span>
+            <h3 class="text-3xl font-extrabold text-green-400 mb-4">Order Placed!</h3>
+            <p class="text-gray-300 text-lg mb-6">Your order has been placed successfully. Please proceed to payment.</p>
+            <p class="text-xl font-bold text-gray-300 mb-2">Order ID: <span id="modal-order-id" class="text-yellow-400 font-mono break-all"></span></p>
+            <p class="text-xl font-bold text-gray-300 mb-4">Total: <span id="modal-order-total" class="text-green-400"></span></p>
+            <p class="text-lg text-gray-400 mb-6">Payment Method: Cash App ($cashapp-user)</p>
+            <div class="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-4 justify-center">
+                <button id="copy-order-id-btn" class="copy-button">
+                    <i class="fas fa-copy mr-2"></i> Copy Order ID
+                </button>
+                <a href="https://cash.app/$web3from2guy-dev" target="_blank" class="cashapp-link">
+                    <i class="fas fa-dollar-sign mr-2"></i> Open Cash App
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            // ===================================
+            // --- CORE APPLICATION STATE & DATA ---
+            // ===================================
+            // Using localStorage to save data. NOTE: This is NOT secure and is for demonstration only.
+            const STORAGE_KEYS = {
+                ADMIN_CREDENTIALS: 'adminCredentials',
+                MENU_ITEMS: 'menuItems',
+                START_PAGE_TITLE: 'startPageTitle',
+                ORDERS: 'foodKioskOrders'
+            };
+
+            const defaultMenuItems = [
+                { id: 1, name: 'Hot Dog', price: 3.50, image: 'https://placehold.co/400x300/4a5568/fff?text=Hot+Dog' },
+                { id: 2, name: 'Hamburger', price: 5.00, image: 'https://placehold.co/400x300/4a5568/fff?text=Hamburger' },
+                { id: 3, name: 'French Fries', price: 2.50, image: 'https://placehold.co/400x300/4a5568/fff?text=French+Fries' },
+                { id: 4, name: 'Soda', price: 1.50, image: 'https://placehold.co/400x300/4a5568/fff?text=Soda' },
+                { id: 5, name: 'Nachos', price: 4.75, image: 'https://placehold.co/400x300/4a5568/fff?text=Nachos' },
+                { id: 6, name: 'Pizza Slice', price: 3.00, image: 'https://placehold.co/400x300/4a5568/fff?text=Pizza+Slice' }
+            ];
+
+            const defaultStartPageTitle = "Welcome to The Food Spot App!";
+            
+            // Initial data setup (read from localStorage or use defaults)
+            let adminProfile = JSON.parse(localStorage.getItem(STORAGE_KEYS.ADMIN_CREDENTIALS));
+            let menuItems = JSON.parse(localStorage.getItem(STORAGE_KEYS.MENU_ITEMS)) || defaultMenuItems;
+            let startPageTitle = localStorage.getItem(STORAGE_KEYS.START_PAGE_TITLE) || defaultStartPageTitle;
+            let cart = {};
+
+            // ===================================
+            // --- DOM Elements ---
+            // ===================================
+            // Main pages
+            const startPage = document.getElementById('start-page');
+            const adminPanelPage = document.getElementById('admin-panel-page');
+            const foodKioskPage = document.getElementById('food-kiosk-page');
+            const editShopPage = document.getElementById('edit-shop-page');
+            const editStartPage = document.getElementById('edit-start-page');
+
+            // Start Page
+            const startPageTitleEl = document.getElementById('start-page-title');
+            const customerKioskLink = document.getElementById('customer-kiosk-link');
+            const adminPanelLink = document.getElementById('admin-panel-link');
+
+            // Admin Dashboard
+            const adminBackToStartBtn = document.getElementById('admin-back-to-start-btn');
+            const adminProfileCreation = document.getElementById('admin-profile-creation');
+            const businessNameInput = document.getElementById('business-name-input');
+            const createPinInput = document.getElementById('create-pin-input');
+            const createProfileBtn = document.getElementById('create-profile-btn');
+            const creationErrorMessage = document.getElementById('creation-error-message');
+            const adminLoginSection = document.getElementById('admin-login-section');
+            const adminPinInput = document.getElementById('admin-pin-input');
+            const adminLoginSubmitBtn = document.getElementById('admin-login-submit-btn');
+            const adminLoginMessage = document.getElementById('admin-login-message');
+            const adminDashboardContent = document.getElementById('admin-dashboard-content');
+            const editShopBtn = document.getElementById('edit-shop-btn');
+            const editStartPageBtn = document.getElementById('edit-start-page-btn');
+            const newOrdersListAdmin = document.getElementById('new-orders-list-admin');
+            const inProgressOrdersListAdmin = document.getElementById('in-progress-orders-list-admin');
+            const completedOrdersListAdmin = document.getElementById('completed-orders-list-admin');
+            const noNewOrdersMessage = document.getElementById('no-new-orders');
+            const noInProgressOrdersMessage = document.getElementById('no-in-progress-orders');
+            const noCompletedOrdersMessage = document.getElementById('no-completed-orders');
+            const clearOrdersBtn = document.getElementById('clear-orders-btn');
+            const saveCompletedOrdersBtn = document.getElementById('save-completed-orders-btn');
+            const confirmationModal = document.getElementById('confirmation-modal');
+            const confirmYesBtn = document.getElementById('confirm-yes-btn');
+            const confirmNoBtn = document.getElementById('confirm-no-btn');
+
+            // Food Kiosk
+            const kioskBackToStartBtn = document.getElementById('kiosk-back-to-start-btn');
+            const kioskTitle = document.getElementById('kiosk-title');
+            const menuGrid = document.getElementById('menu-grid');
+            const cartList = document.getElementById('cart-list');
+            const emptyCartMessage = document.getElementById('empty-cart-message');
+            const cartTotalEl = document.getElementById('cart-total');
+            const checkoutBtn = document.getElementById('checkout-btn');
+            const clearCartBtn = document.getElementById('clear-cart-btn');
+
+            // Edit Shop Page
+            const editShopBackBtn = document.getElementById('edit-shop-back-btn');
+            const editShopForms = document.getElementById('edit-shop-forms');
+            const saveShopChangesBtn = document.getElementById('save-shop-changes-btn');
+
+            // Edit Start Page
+            const editStartPageBackBtn = document.getElementById('edit-start-page-back-btn');
+            const editBusinessTitleInput = document.getElementById('edit-business-title');
+            const saveStartPageChangesBtn = document.getElementById('save-start-page-changes-btn');
+
+            // Modals
+            const orderPlacedModal = document.getElementById('order-placed-modal');
+            const orderPlacedCloseBtn = document.getElementById('order-placed-close');
+            const modalOrderIdEl = document.getElementById('modal-order-id');
+            const modalOrderTotalEl = document.getElementById('modal-order-total');
+            const copyOrderIdBtn = document.getElementById('copy-order-id-btn');
+
+
+            // ===================================
+            // --- RENDER FUNCTIONS ---
+            // ===================================
+            // Show a specific page and hide others
+            const showPage = (pageToShow) => {
+                const allPages = [startPage, adminPanelPage, foodKioskPage, editShopPage, editStartPage];
+                allPages.forEach(page => {
+                    page.classList.add('hidden');
+                    page.style.display = 'none';
+                });
+                pageToShow.classList.remove('hidden');
+                pageToShow.style.display = 'flex';
+            };
+
+            // Renders the Start Page title
+            const renderStartPageTitle = () => {
+                startPageTitleEl.textContent = startPageTitle;
+            };
+
+            // Renders the Kiosk page title and menu items
+            const renderKioskPage = () => {
+                kioskTitle.textContent = startPageTitle;
+                menuGrid.innerHTML = ''; // Clear previous menu items
+                menuItems.forEach(item => {
+                    const menuItemCard = document.createElement('div');
+                    menuItemCard.className = 'menu-item-card p-4 text-center';
+                    menuItemCard.innerHTML = `
+                        <img src="${item.image}" alt="${item.name}" class="rounded-lg mb-4 w-full h-40 object-cover">
+                        <h3 class="text-xl font-bold text-yellow-400">${item.name}</h3>
+                        <p class="text-gray-400 mt-2">$${item.price.toFixed(2)}</p>
+                        <button class="add-to-cart-btn mt-4 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors" data-id="${item.id}">
+                            <i class="fas fa-plus-circle mr-2"></i> Add to Cart
+                        </button>
+                    `;
+                    menuGrid.appendChild(menuItemCard);
+                });
+            };
+
+            // Renders the cart on the Kiosk page
+            const renderCart = () => {
+                cartList.innerHTML = '';
+                let total = 0;
+                let hasItems = false;
+                for (const itemId in cart) {
+                    if (cart[itemId] > 0) {
+                        hasItems = true;
+                        const item = menuItems.find(i => i.id == itemId);
+                        const listItem = document.createElement('li');
+                        listItem.className = 'flex justify-between items-center bg-gray-800 p-3 rounded-lg';
+                        const itemTotal = item.price * cart[itemId];
+                        total += itemTotal;
+                        listItem.innerHTML = `
+                            <div class="flex-1">
+                                <span class="text-lg font-semibold">${item.name}</span>
+                                <span class="text-gray-400 text-sm">($${item.price.toFixed(2)} each)</span>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <button class="remove-from-cart-btn text-red-500 hover:text-red-400 transition-colors" data-id="${item.id}">
+                                    <i class="fas fa-minus-circle"></i>
+                                </button>
+                                <span class="font-bold w-6 text-center">${cart[itemId]}</span>
+                                <button class="add-to-cart-btn text-green-500 hover:text-green-400 transition-colors" data-id="${item.id}">
+                                    <i class="fas fa-plus-circle"></i>
+                                </button>
+                            </div>
+                            <span class="text-lg font-bold w-20 text-right">$${itemTotal.toFixed(2)}</span>
+                        `;
+                        cartList.appendChild(listItem);
+                    }
+                }
+                cartTotalEl.textContent = `$${total.toFixed(2)}`;
+                emptyCartMessage.style.display = hasItems ? 'none' : 'block';
+                checkoutBtn.disabled = !hasItems;
+                clearCartBtn.disabled = !hasItems;
+            };
+
+            // Renders the order columns on the Admin Dashboard
+            const renderAdminOrders = () => {
+                const orders = JSON.parse(localStorage.getItem(STORAGE_KEYS.ORDERS)) || [];
+                newOrdersListAdmin.innerHTML = '';
+                inProgressOrdersListAdmin.innerHTML = '';
+                completedOrdersListAdmin.innerHTML = '';
+
+                let hasNewOrders = false;
+                let hasInProgressOrders = false;
+                let hasCompletedOrders = false;
+
+                orders.forEach(order => {
+                    const orderDiv = document.createElement('div');
+                    orderDiv.className = 'admin-order-card';
+                    orderDiv.innerHTML = `
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-gray-400 text-sm">Order ID:</span>
+                            <span class="text-sm font-mono text-indigo-300 break-all">${order.id}</span>
+                        </div>
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-gray-400 text-sm">Total:</span>
+                            <span class="text-green-400 font-bold">$${order.total.toFixed(2)}</span>
+                        </div>
+                        <div class="text-xs text-gray-500 mb-2">
+                            <span>Date: ${order.timestamp}</span>
+                        </div>
+                        <div class="mt-2">
+                            <p class="text-gray-400 text-sm">Items:</p>
+                            <ul class="order-items-list">
+                                ${order.items.map(item => `<li>${item.name} x ${item.quantity} ($${item.price.toFixed(2)} each)</li>`).join('')}
+                            </ul>
+                        </div>
+                        <div class="status-buttons mt-4 flex flex-wrap gap-2">
+                            ${order.status === 'new' ?
+                                `<button data-order-id="${order.id}" data-new-status="in-progress" class="btn-in-progress">
+                                    <i class="fas fa-hourglass-half mr-1"></i> Start Prep
+                                </button>` : ''}
+                            ${order.status === 'in-progress' ?
+                                `<button data-order-id="${order.id}" data-new-status="completed" class="btn-completed">
+                                    <i class="fas fa-check-circle mr-1"></i> Mark Done
+                                </button>
+                                <button data-order-id="${order.id}" data-new-status="new" class="btn-revert">
+                                    <i class="fas fa-undo mr-1"></i> Revert
+                                </button>` : ''}
+                            ${order.status === 'completed' ?
+                                `<button data-order-id="${order.id}" data-new-status="in-progress" class="btn-revert">
+                                    <i class="fas fa-undo mr-1"></i> Revert
+                                </button>` : ''}
+                        </div>
+                    `;
+
+                    if (order.status === 'new') {
+                        newOrdersListAdmin.appendChild(orderDiv);
+                        hasNewOrders = true;
+                    } else if (order.status === 'in-progress') {
+                        inProgressOrdersListAdmin.appendChild(orderDiv);
+                        hasInProgressOrders = true;
+                    } else if (order.status === 'completed') {
+                        completedOrdersListAdmin.appendChild(orderDiv);
+                        hasCompletedOrders = true;
+                    }
+                });
+
+                noNewOrdersMessage.style.display = hasNewOrders ? 'none' : 'block';
+                noInProgressOrdersMessage.style.display = hasInProgressOrders ? 'none' : 'block';
+                noCompletedOrdersMessage.style.display = hasCompletedOrders ? 'none' : 'block';
+
+                document.querySelectorAll('.status-buttons button').forEach(button => {
+                    button.addEventListener('click', (e) => {
+                        const orderId = e.currentTarget.dataset.orderId;
+                        const newStatus = e.currentTarget.dataset.newStatus;
+                        updateOrderStatus(orderId, newStatus);
+                    });
+                });
+            };
+
+            // Renders the forms on the Edit Shop page
+            const renderEditShopForms = () => {
+                editShopForms.innerHTML = '';
+                menuItems.forEach(item => {
+                    const formContainer = document.createElement('div');
+                    formContainer.className = 'bg-gray-700 p-6 rounded-lg shadow-md';
+                    formContainer.innerHTML = `
+                        <h3 class="text-2xl font-bold text-yellow-400 mb-4">Editing: ${item.name}</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <label for="name-${item.id}" class="block text-gray-300">Product Name</label>
+                                <input type="text" id="name-${item.id}" value="${item.name}" class="w-full p-2 rounded-lg bg-gray-800 border border-gray-600 text-white">
+                            </div>
+                            <div>
+                                <label for="price-${item.id}" class="block text-gray-300">Price</label>
+                                <input type="number" step="0.01" id="price-${item.id}" value="${item.price}" class="w-full p-2 rounded-lg bg-gray-800 border border-gray-600 text-white">
+                            </div>
+                            <div>
+                                <label for="image-${item.id}" class="block text-gray-300">Image URL</label>
+                                <input type="text" id="image-${item.id}" value="${item.image}" class="w-full p-2 rounded-lg bg-gray-800 border border-gray-600 text-white">
+                            </div>
+                        </div>
+                    `;
+                    editShopForms.appendChild(formContainer);
+                });
+            };
+
+
+            // ===================================
+            // --- DATA MANIPULATION FUNCTIONS ---
+            // ===================================
+            const saveAdminProfile = (businessName, password) => {
+                adminProfile = { businessName, password };
+                localStorage.setItem(STORAGE_KEYS.ADMIN_CREDENTIALS, JSON.stringify(adminProfile));
+                startPageTitle = businessName;
+                localStorage.setItem(STORAGE_KEYS.START_PAGE_TITLE, startPageTitle);
+            };
+
+            const saveMenuItems = (items) => {
+                menuItems = items;
+                localStorage.setItem(STORAGE_KEYS.MENU_ITEMS, JSON.stringify(menuItems));
+                renderKioskPage();
+            };
+
+            const saveStartPageTitle = (title) => {
+                startPageTitle = title;
+                localStorage.setItem(STORAGE_KEYS.START_PAGE_TITLE, startPageTitle);
+                renderStartPageTitle();
+            };
+
+            const updateOrderStatus = (orderId, newStatus) => {
+                const orders = JSON.parse(localStorage.getItem(STORAGE_KEYS.ORDERS)) || [];
+                const orderIndex = orders.findIndex(order => order.id === orderId);
+                if (orderIndex !== -1) {
+                    orders[orderIndex].status = newStatus;
+                    localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders));
+                    renderAdminOrders();
+                }
+            };
+            
+            // ===================================
+            // --- EVENT LISTENERS ---
+            // ===================================
+
+            // --- NAVIGATION ---
+            customerKioskLink.addEventListener('click', () => {
+                showPage(foodKioskPage);
+                renderKioskPage();
+                renderCart();
+            });
+
+            adminPanelLink.addEventListener('click', () => {
+                showPage(adminPanelPage);
+                // Check if admin profile exists, show creation or login
+                if (adminProfile) {
+                    adminProfileCreation.classList.add('hidden');
+                    adminLoginSection.classList.remove('hidden');
+                } else {
+                    adminProfileCreation.classList.remove('hidden');
+                    adminLoginSection.classList.add('hidden');
+                }
+            });
+
+            adminBackToStartBtn.addEventListener('click', () => showPage(startPage));
+            kioskBackToStartBtn.addEventListener('click', () => showPage(startPage));
+            editShopBackBtn.addEventListener('click', () => showPage(adminPanelPage));
+            editStartPageBackBtn('click', () => showPage(adminPanelPage));
+
+            // --- ADMIN LOGIN & PROFILE ---
+            createProfileBtn.addEventListener('click', () => {
+                const businessName = businessNameInput.value.trim();
+                const password = createPinInput.value.trim();
+                if (businessName.length > 0 && password.length === 15) {
+                    saveAdminProfile(businessName, password);
+                    adminProfileCreation.classList.add('hidden');
+                    adminLoginSection.classList.remove('hidden');
+                    renderStartPageTitle();
+                    creationErrorMessage.classList.add('hidden');
+                } else {
+                    creationErrorMessage.classList.remove('hidden');
+                }
+            });
+
+            adminLoginSubmitBtn.addEventListener('click', () => {
+                if (adminPinInput.value === adminProfile.password) {
+                    adminLoginMessage.classList.add('hidden');
+                    adminLoginSubmitBtn.classList.add('hidden');
+                    adminPinInput.classList.add('hidden');
+                    adminDashboardContent.classList.remove('hidden');
+                    renderAdminOrders();
+                } else {
+                    adminLoginMessage.classList.remove('hidden');
+                }
+            });
+            
+            // --- ADMIN DASHBOARD ACTIONS ---
+            editShopBtn.addEventListener('click', () => {
+                showPage(editShopPage);
+                renderEditShopForms();
+            });
+
+            editStartPageBtn.addEventListener('click', () => {
+                showPage(editStartPage);
+                editBusinessTitleInput.value = startPageTitle;
+            });
+            
+            clearOrdersBtn.addEventListener('click', () => {
+                confirmationModal.style.display = 'flex';
+            });
+            
+            confirmYesBtn.addEventListener('click', () => {
+                localStorage.removeItem(STORAGE_KEYS.ORDERS);
+                renderAdminOrders();
+                confirmationModal.style.display = 'none';
+            });
+
+            confirmNoBtn.addEventListener('click', () => {
+                confirmationModal.style.display = 'none';
+            });
+
+            saveCompletedOrdersBtn.addEventListener('click', () => {
+                const orders = JSON.parse(localStorage.getItem(STORAGE_KEYS.ORDERS)) || [];
+                const completedOrders = orders.filter(order => order.status === 'completed');
+                
+                if (completedOrders.length === 0) {
+                    // Use a simple alert for this demo, but a custom modal is better
+                    alert('No completed orders to save.');
+                    return;
+                }
+                
+                const dataToCopy = JSON.stringify(completedOrders, null, 2);
+                const tempInput = document.createElement('textarea');
+                tempInput.value = dataToCopy;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempInput);
+                
+                saveCompletedOrdersBtn.innerHTML = '<i class="fas fa-check mr-2"></i> Copied!';
+                setTimeout(() => {
+                    saveCompletedOrdersBtn.innerHTML = '<i class="fas fa-save mr-2"></i> Save Completed Orders To Clipboard';
+                }, 2000);
+            });
+
+            // --- EDITING PAGES ACTIONS ---
+            saveShopChangesBtn.addEventListener('click', () => {
+                const newMenuItems = menuItems.map(item => {
+                    return {
+                        id: item.id,
+                        name: document.getElementById(`name-${item.id}`).value,
+                        price: parseFloat(document.getElementById(`price-${item.id}`).value),
+                        image: document.getElementById(`image-${item.id}`).value
+                    };
+                });
+                saveMenuItems(newMenuItems);
+                showPage(adminPanelPage);
+            });
+
+            saveStartPageChangesBtn.addEventListener('click', () => {
+                const newTitle = editBusinessTitleInput.value.trim();
+                if (newTitle.length > 0) {
+                    saveStartPageTitle(newTitle);
+                    showPage(adminPanelPage);
+                }
+            });
+
+            // --- CUSTOMER KIOSK ACTIONS ---
+            document.getElementById('menu-grid').addEventListener('click', (e) => {
+                if (e.target.closest('.add-to-cart-btn')) {
+                    const id = e.target.closest('.add-to-cart-btn').dataset.id;
+                    cart[id] = (cart[id] || 0) + 1;
+                    renderCart();
+                }
+            });
+            
+            document.getElementById('cart-list').addEventListener('click', (e) => {
+                const button = e.target.closest('button');
+                if (!button) return;
+
+                const id = button.dataset.id;
+                if (button.classList.contains('add-to-cart-btn')) {
+                    cart[id] = (cart[id] || 0) + 1;
+                } else if (button.classList.contains('remove-from-cart-btn')) {
+                    if (cart[id] > 1) {
+                        cart[id] -= 1;
+                    } else {
+                        delete cart[id];
+                    }
+                }
+                renderCart();
+            });
+
+            clearCartBtn.addEventListener('click', () => {
+                cart = {};
+                renderCart();
+            });
+
+            checkoutBtn.addEventListener('click', () => {
+                const orders = JSON.parse(localStorage.getItem(STORAGE_KEYS.ORDERS)) || [];
+                const orderItems = Object.keys(cart).map(id => {
+                    const item = menuItems.find(i => i.id == id);
+                    return { name: item.name, quantity: cart[id], price: item.price };
+                });
+                const orderTotal = orderItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+
+                const newOrder = {
+                    id: crypto.randomUUID(), // A unique ID
+                    timestamp: new Date().toLocaleString(),
+                    items: orderItems,
+                    total: orderTotal,
+                    status: 'new'
+                };
+
+                orders.push(newOrder);
+                localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders));
+
+                modalOrderIdEl.textContent = newOrder.id;
+                modalOrderTotalEl.textContent = `$${newOrder.total.toFixed(2)}`;
+                orderPlacedModal.style.display = 'flex';
+                cart = {};
+                renderCart();
+            });
+            
+            orderPlacedCloseBtn.addEventListener('click', () => {
+                orderPlacedModal.style.display = 'none';
+            });
+            
+            copyOrderIdBtn.addEventListener('click', () => {
+                const orderId = modalOrderIdEl.textContent;
+                const tempInput = document.createElement('textarea');
+                tempInput.value = orderId;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempInput);
+                copyOrderIdBtn.innerHTML = '<i class="fas fa-check mr-2"></i> Copied!';
+                setTimeout(() => {
+                    copyOrderIdBtn.innerHTML = '<i class="fas fa-copy mr-2"></i> Copy Order ID';
+                }, 2000);
+            });
+
+            // Initial app setup
+            renderStartPageTitle();
+        });
+    </script>
+</body>
+</html>
